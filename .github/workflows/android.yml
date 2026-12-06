@@ -1,0 +1,50 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v4
+
+      - name: Install SDK packages
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+
+      - name: Unit tests
+        working-directory: android
+        run: ./gradlew --no-daemon --console=plain testDebugUnitTest
+
+      - name: Build release APK
+        working-directory: android
+        run: ./gradlew --no-daemon --console=plain assembleRelease
+
+      - name: Verify the app requests no INTERNET permission
+        working-directory: android
+        run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump permissions "$APK"
+          if "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump permissions "$APK" | grep -q 'android.permission.INTERNET'; then
+            echo "INTERNET permission found - build rejected"
+            exit 1
+          fi
+
+      - name: Name the APK
+        working-directory: android
+        run: cp app/build/outputs/apk/release/app-release.apk "asms-${{ github.run_number }}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: asms-apk
+          path: android/asms-*.apk
+          if-no-files-found: error
