@@ -77,13 +77,27 @@ object PersonImport {
 
     fun detectColumns(header: List<String>): Map<Field, Int> {
         val found = HashMap<Field, Int>()
-        header.forEachIndexed { index, raw ->
-            val normalized = ArabicText.normalize(raw)
-            if (normalized.isEmpty()) return@forEachIndexed
+        val normalized = header.map { ArabicText.normalize(it) }
+        // 1) مطابقة تامة أولًا لكل الأعمدة، حتى لا يسرق "هاتف" عمود "هاتف بديل"
+        normalized.forEachIndexed { index, text ->
+            if (text.isEmpty()) return@forEachIndexed
             for ((field, options) in normalizedSynonyms) {
                 if (found.containsKey(field)) continue
-                if (options.any { it == normalized || (it.length > 3 && normalized.contains(it)) }) {
+                if (options.any { it == text }) {
                     found[field] = index
+                    break
+                }
+            }
+        }
+        // 2) ثم مطابقة جزئية للأعمدة التي لم تُطابق
+        val used = found.values.toHashSet()
+        normalized.forEachIndexed { index, text ->
+            if (text.isEmpty() || used.contains(index)) return@forEachIndexed
+            for ((field, options) in normalizedSynonyms) {
+                if (found.containsKey(field)) continue
+                if (options.any { it.length > 3 && text.contains(it) }) {
+                    found[field] = index
+                    used.add(index)
                     break
                 }
             }

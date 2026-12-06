@@ -1,5 +1,9 @@
 package com.african.security.ui.screens
 
+import androidx.compose.foundation.layout.navigationBarsPadding
+
+import androidx.compose.ui.text.font.FontWeight
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,7 +25,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -59,6 +63,7 @@ import com.african.security.ui.components.SectionCard
 import com.african.security.ui.components.StatusPill
 import com.african.security.ui.theme.CardWhite
 import com.african.security.ui.theme.Ink
+import com.african.security.ui.theme.Gold
 import com.african.security.ui.theme.Muted
 import com.african.security.ui.theme.Navy
 import com.african.security.ui.theme.OkGreen
@@ -66,7 +71,11 @@ import com.african.security.ui.theme.WarnRed
 import kotlinx.coroutines.launch
 
 @Composable
-fun VehiclesScreen(focusId: Long?) {
+fun VehiclesScreen(
+    focusId: Long?,
+    startCreating: Boolean = false,
+    onStartCreatingHandled: () -> Unit = {}
+) {
     val container = LocalContainer.current
     val session = container.session
     val notify = LocalNotify.current
@@ -79,6 +88,13 @@ fun VehiclesScreen(focusId: Long?) {
     var authFilter by remember { mutableStateOf<AuthStatus?>(null) }
     var editing by remember { mutableStateOf<VehicleEntity?>(null) }
     var creating by remember { mutableStateOf(false) }
+
+    LaunchedEffect(startCreating) {
+        if (startCreating) {
+            creating = true
+            onStartCreatingHandled()
+        }
+    }
 
     LaunchedEffect(focusId) {
         val id = focusId ?: return@LaunchedEffect
@@ -200,16 +216,24 @@ fun VehiclesScreen(focusId: Long?) {
             }
         }
         if (canEdit) {
-            FloatingActionButton(
-                onClick = { creating = true },
-                containerColor = Navy,
-                contentColor = Color.White,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(18.dp)
-            ) {
-                Icon(Icons.Default.Add, contentDescription = "إضافة مركبة")
-            }
+            ExtendedFloatingActionButton(
+            onClick = { creating = true },
+            containerColor = Gold,
+            contentColor = Navy,
+            icon = { Icon(Icons.Default.Add, contentDescription = null, tint = Navy) },
+            text = {
+                Text(
+                    "إضافة مركبة",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = Navy
+                )
+            },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
+                .padding(18.dp)
+            )
         }
     }
 }
@@ -273,7 +297,13 @@ private fun VehicleEditor(
                     AsmsTextField(plateNumbers, { plateNumbers = it }, "أرقام اللوحة", modifier = Modifier.weight(1f))
                 }
                 Spacer(Modifier.height(8.dp))
-                AsmsTextField(plateFull, { plateFull = it }, "اللوحة كاملة")
+                Text(
+                    "رقم اللوحة الكامل: " +
+                        (listOf(plateLetters.trim(), plateNumbers.trim()).filter { it.isNotBlank() }
+                            .joinToString(" ").ifBlank { "—" }),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Navy
+                )
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AsmsTextField(make, { make = it }, "الماركة", modifier = Modifier.weight(1f))

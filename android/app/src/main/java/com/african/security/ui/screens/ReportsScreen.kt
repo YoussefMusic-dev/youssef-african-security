@@ -31,6 +31,7 @@ import com.african.security.export.ShareUtil
 import com.african.security.ui.LocalContainer
 import com.african.security.ui.LocalNotify
 import com.african.security.ui.ReportRunner
+import com.african.security.ui.components.AddPersonButton
 import com.african.security.ui.components.DropdownField
 import com.african.security.ui.components.EmptyState
 import com.african.security.ui.components.FileReadyDialog
@@ -43,7 +44,7 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 @Composable
-fun ReportsScreen() {
+fun ReportsScreen(onOpenImport: () -> Unit = {}) {
     val container = LocalContainer.current
     val session = container.session
     val notify = LocalNotify.current
@@ -132,6 +133,18 @@ fun ReportsScreen() {
     ) {
         if (!canExport) {
             item { EmptyState("تصدير التقارير متاح لمدير النظام ومشرف الأمن") }
+        }
+
+        item {
+            SectionCard(title = "استيراد من Excel") {
+                Text(
+                    "استيراد سجلات الأشخاص من ملف xlsx مع معاينة كاملة قبل الحفظ.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Muted
+                )
+                Spacer(Modifier.height(10.dp))
+                AddPersonButton(onClick = onOpenImport, text = "استيراد من Excel")
+            }
         }
 
         item {

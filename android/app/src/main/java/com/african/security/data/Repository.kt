@@ -305,6 +305,18 @@ class Repository(private val db: AppDatabase) {
 
     suspend fun deleteUser(id: Long) = users.deleteById(id)
 
+    suspend fun adminUser(): UserEntity? {
+        val all = users.listAll()
+        return all.firstOrNull { it.role == Role.ADMIN && it.active } ?: all.firstOrNull()
+    }
+
+    /** موقع افتراضي عند أول تشغيل حتى يمكن تسجيل الأشخاص فورًا. */
+    suspend fun ensureSeedLocation() {
+        if (locations.listAll().isEmpty()) {
+            saveLocation(null, "الموقع الرئيسي", "MAIN", "أُنشئ تلقائيًا عند أول تشغيل")
+        }
+    }
+
     suspend fun ensureSeedUser() {
         if (users.count() == 0) {
             createUser(

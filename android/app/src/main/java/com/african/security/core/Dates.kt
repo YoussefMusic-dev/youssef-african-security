@@ -54,6 +54,10 @@ object Dates {
 
     fun epochDayToDate(epochDay: Long): LocalDate = LocalDate.ofEpochDay(epochDay)
 
+    /** تاريخ بصيغة ISO (2026-01-15) كما في ملف Excel، بأرقام إنجليزية دائمًا. */
+    fun isoDate(epochDay: Long?): String =
+        if (epochDay == null) "" else LocalDate.ofEpochDay(epochDay).toString()
+
     fun formatNumber(value: Long, arabicDigits: Boolean): String {
         val text = value.toString()
         return if (arabicDigits) ArabicText.toArabicDigits(text) else text

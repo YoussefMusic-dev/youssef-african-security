@@ -1,5 +1,9 @@
 package com.african.security.ui.screens
 
+import androidx.compose.foundation.layout.navigationBarsPadding
+
+import androidx.compose.ui.text.font.FontWeight
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,7 +25,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -68,7 +72,11 @@ import com.african.security.ui.theme.WarnRed
 import kotlinx.coroutines.launch
 
 @Composable
-fun VisitorsScreen(focusId: Long?) {
+fun VisitorsScreen(
+    focusId: Long?,
+    startCreating: Boolean = false,
+    onStartCreatingHandled: () -> Unit = {}
+) {
     val container = LocalContainer.current
     val session = container.session
     val notify = LocalNotify.current
@@ -81,6 +89,13 @@ fun VisitorsScreen(focusId: Long?) {
     var statusFilter by remember { mutableStateOf<VisitStatus?>(null) }
     var editing by remember { mutableStateOf<VisitorEntity?>(null) }
     var creating by remember { mutableStateOf(false) }
+
+    LaunchedEffect(startCreating) {
+        if (startCreating) {
+            creating = true
+            onStartCreatingHandled()
+        }
+    }
 
     LaunchedEffect(focusId) {
         val id = focusId ?: return@LaunchedEffect
@@ -207,16 +222,24 @@ fun VisitorsScreen(focusId: Long?) {
                 }
             }
         }
-        FloatingActionButton(
+        ExtendedFloatingActionButton(
             onClick = { creating = true },
-            containerColor = Navy,
-            contentColor = Color.White,
+            containerColor = Gold,
+            contentColor = Navy,
+            icon = { Icon(Icons.Default.Add, contentDescription = null, tint = Navy) },
+            text = {
+                Text(
+                    "إضافة زائر",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = Navy
+                )
+            },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
                 .padding(18.dp)
-        ) {
-            Icon(Icons.Default.Add, contentDescription = "إضافة زائر")
-        }
+        )
     }
 }
 

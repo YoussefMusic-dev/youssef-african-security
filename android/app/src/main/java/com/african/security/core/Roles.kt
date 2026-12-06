@@ -28,11 +28,11 @@ object Permissions {
     /** أقسام القائمة الجانبية المتاحة للدور. */
     fun sections(role: Role): List<String> = when (role) {
         Role.ADMIN -> listOf(
-            "dashboard", "locations", "persons", "vehicles", "visitors",
+            "dashboard", "locations", "persons", "import", "vehicles", "visitors",
             "access", "incidents", "reports", "users", "settings"
         )
         Role.SUPERVISOR -> listOf(
-            "dashboard", "locations", "persons", "vehicles", "visitors",
+            "dashboard", "locations", "persons", "import", "vehicles", "visitors",
             "access", "incidents", "reports", "settings"
         )
         Role.GUARD -> listOf("dashboard", "persons", "vehicles", "visitors", "access", "settings")

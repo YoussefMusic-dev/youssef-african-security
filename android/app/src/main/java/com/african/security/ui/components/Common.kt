@@ -1,4 +1,5 @@
 package com.african.security.ui.components
+import androidx.compose.material.icons.filled.Add
 
 import android.app.DatePickerDialog
 import androidx.compose.foundation.Image
@@ -213,16 +214,16 @@ fun StatCard(label: String, value: Long, accent: Color, modifier: Modifier = Mod
                 Spacer(Modifier.width(6.dp))
                 Text(
                     label,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.labelSmall,
                     color = Muted,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
             Spacer(Modifier.height(6.dp))
             Text(
                 Dates.formatNumber(value, arabic),
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.titleLarge,
                 color = Navy
             )
         }
@@ -368,7 +369,15 @@ fun SearchBox(
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        placeholder = { Text(placeholder, color = Muted) },
+        placeholder = {
+            Text(
+                placeholder,
+                color = Muted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        },
         modifier = modifier.fillMaxWidth(),
         singleLine = true,
         shape = RoundedCornerShape(14.dp),
@@ -427,6 +436,32 @@ fun InfoRow(label: String, value: String, modifier: Modifier = Modifier) {
             modifier = Modifier.width(120.dp)
         )
         Text(value, style = MaterialTheme.typography.bodyMedium, color = Ink)
+    }
+}
+
+/** زر إضافة شخص واضح ودائم: أيقونة + كلمة، وليس أيقونة فقط. */
+@Composable
+fun AddPersonButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    text: String = "إضافة شخص"
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier
+            .fillMaxWidth()
+            .height(54.dp),
+        shape = RoundedCornerShape(14.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = Gold)
+    ) {
+        Icon(Icons.Default.Add, contentDescription = null, tint = Navy)
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text,
+            color = Navy,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold
+        )
     }
 }
 

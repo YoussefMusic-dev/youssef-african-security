@@ -35,20 +35,27 @@ object Tables {
 
     // ------------------------------------------------------------ الأشخاص
 
+    /** نفس ترتيب ونصوص أعمدة قالب Excel الذي يستخدمه العميل، حتى يعيد استيراد ما يصدّره. */
+    val PERSON_HEADERS = listOf(
+        "رقم التسلسل", "الاسم", "نوع الشخص", "رقم الفيلا", "حروف اللوحة", "أرقام اللوحة",
+        "الهاتف", "هاتف بديل", "الرقم القومي", "تاريخ التسجيل", "تاريخ الانتهاء",
+        "الحالة", "الموقع", "ملاحظات"
+    )
+
     private val personDetailed = listOf(
-        ExportColumn("الرقم التسلسلي", 0.9f, 14.0),
-        ExportColumn("الاسم الكامل", 1.9f, 26.0),
-        ExportColumn("النوع", 0.8f, 12.0),
+        ExportColumn("رقم التسلسل", 0.9f, 14.0),
+        ExportColumn("الاسم", 1.9f, 26.0),
+        ExportColumn("نوع الشخص", 0.8f, 12.0),
         ExportColumn("رقم الفيلا", 0.6f, 9.0, XlsxAlign.CENTER),
         ExportColumn("حروف اللوحة", 0.7f, 11.0, XlsxAlign.CENTER),
         ExportColumn("أرقام اللوحة", 0.7f, 11.0, XlsxAlign.CENTER),
-        ExportColumn("اللوحة كاملة", 0.9f, 14.0, XlsxAlign.CENTER),
         ExportColumn("الهاتف", 0.9f, 14.0),
         ExportColumn("هاتف بديل", 0.9f, 14.0),
         ExportColumn("الرقم القومي", 1.1f, 18.0),
         ExportColumn("تاريخ التسجيل", 0.8f, 12.0, XlsxAlign.CENTER),
         ExportColumn("تاريخ الانتهاء", 0.8f, 12.0, XlsxAlign.CENTER),
         ExportColumn("الحالة", 0.7f, 10.0, XlsxAlign.CENTER),
+        ExportColumn("الموقع", 1.0f, 16.0),
         ExportColumn("ملاحظات", 1.4f, 24.0)
     )
 
@@ -71,20 +78,19 @@ object Tables {
         detailed: Boolean
     ): ExportTable {
         val base = if (detailed) personDetailed else personSummary
-        val columns = if (includeLocation) base + ExportColumn("الموقع", 1.0f, 16.0) else base
+        val columns = if (detailed) personDetailed
+        else if (includeLocation) personSummary + ExportColumn("الموقع", 1.0f, 16.0) else personSummary
         val data = rows.map { p ->
-            val row = if (detailed) mutableListOf(
+            if (detailed) mutableListOf(
                 p.serial, p.fullName, p.personType.labelAr, p.villaNumber,
-                p.plateLetters, p.plateNumbers, p.plateFull, p.phone, p.phoneAlt, p.nationalId,
-                Dates.formatDate(p.registrationDate, arabicDigits),
-                Dates.formatDate(p.expirationDate, arabicDigits),
-                p.status.labelAr, p.notes
+                p.plateLetters, p.plateNumbers, p.phone, p.phoneAlt, p.nationalId,
+                Dates.isoDate(p.registrationDate),
+                Dates.isoDate(p.expirationDate),
+                p.status.labelAr, locations[p.locationId] ?: "", p.notes
             ) else mutableListOf(
                 p.serial, p.fullName, p.personType.labelAr, p.villaNumber, p.plateFull,
                 p.phone, Dates.formatDate(p.registrationDate, arabicDigits), p.status.labelAr
-            )
-            if (includeLocation) row.add(locations[p.locationId] ?: "—")
-            row
+            ).also { if (includeLocation) it.add(locations[p.locationId] ?: "—") }
         }
         return ExportTable("سجلات الأشخاص", null, columns, data)
     }

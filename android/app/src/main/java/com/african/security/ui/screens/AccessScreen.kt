@@ -1,5 +1,9 @@
 package com.african.security.ui.screens
 
+import androidx.compose.foundation.layout.navigationBarsPadding
+
+import androidx.compose.ui.text.font.FontWeight
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +24,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -59,6 +63,7 @@ import com.african.security.ui.components.StatusPill
 import com.african.security.ui.components.TimeField
 import com.african.security.ui.theme.CardWhite
 import com.african.security.ui.theme.Ink
+import com.african.security.ui.theme.Gold
 import com.african.security.ui.theme.Muted
 import com.african.security.ui.theme.Navy
 import com.african.security.ui.theme.OkGreen
@@ -205,16 +210,24 @@ fun AccessScreen(focusId: Long?) {
                 }
             }
         }
-        FloatingActionButton(
+        ExtendedFloatingActionButton(
             onClick = { creating = true },
-            containerColor = Navy,
-            contentColor = Color.White,
+            containerColor = Gold,
+            contentColor = Navy,
+            icon = { Icon(Icons.Default.Add, contentDescription = null, tint = Navy) },
+            text = {
+                Text(
+                    "إضافة سجل دخول",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = Navy
+                )
+            },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
                 .padding(18.dp)
-        ) {
-            Icon(Icons.Default.Add, contentDescription = "تسجيل دخول")
-        }
+        )
     }
 }
 

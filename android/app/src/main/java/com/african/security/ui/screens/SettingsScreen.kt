@@ -133,6 +133,34 @@ fun SettingsScreen() {
         }
 
         item {
+            SectionCard(title = "كلمة مرور التطبيق") {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            if (container.session.requireLogin) "مطلوبة عند فتح التطبيق"
+                            else "غير مطلوبة — التطبيق يفتح مباشرة كمدير النظام",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Navy
+                        )
+                        Text(
+                            "الافتراضي: بدون كلمة مرور. عند التشغيل تظهر شاشة الدخول، ويمكن إيقافها من هنا في أي وقت.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Muted
+                        )
+                    }
+                    Switch(
+                        checked = container.session.requireLogin,
+                        onCheckedChange = { enabled ->
+                            container.setRequireLogin(enabled)
+                            notify(if (enabled) "سيُطلب تسجيل الدخول عند فتح التطبيق" else "تم إيقاف كلمة المرور")
+                        },
+                        colors = SwitchDefaults.colors(checkedThumbColor = Gold, checkedTrackColor = Navy)
+                    )
+                }
+            }
+        }
+
+        item {
             SectionCard(title = "العرض والأرقام") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -267,8 +295,10 @@ fun SettingsScreen() {
             SectionCard(title = "الحساب الحالي") {
                 Text(session.displayName, style = MaterialTheme.typography.titleSmall, color = Navy)
                 Text(session.role.labelAr, style = MaterialTheme.typography.bodySmall, color = Muted)
-                Spacer(Modifier.height(10.dp))
-                SecondaryButton(text = "تسجيل الخروج", onClick = { session.signOut() })
+                if (session.requireLogin) {
+                    Spacer(Modifier.height(10.dp))
+                    SecondaryButton(text = "تسجيل الخروج", onClick = { session.signOut() })
+                }
             }
         }
     }

@@ -17,6 +17,9 @@ class SessionState {
     var arabicDigits by mutableStateOf(false)
     var logoVersion by mutableIntStateOf(0)
 
+    /** false = التطبيق يفتح مباشرة كمدير نظام بدون كلمة مرور (الافتراضي). */
+    var requireLogin by mutableStateOf(false)
+
     val role: Role get() = user?.role ?: Role.GUARD
     val displayName: String get() = user?.displayName ?: ""
 
@@ -52,11 +55,17 @@ class AppContainer(context: Context) {
     val logo: LogoStore = LogoStore(appContext)
     val session: SessionState = SessionState().also {
         it.arabicDigits = prefs.getBoolean("arabic_digits", false)
+        it.requireLogin = prefs.getBoolean("require_login", false)
     }
 
     fun setArabicDigits(enabled: Boolean) {
         session.arabicDigits = enabled
         prefs.edit().putBoolean("arabic_digits", enabled).apply()
+    }
+
+    fun setRequireLogin(enabled: Boolean) {
+        session.requireLogin = enabled
+        prefs.edit().putBoolean("require_login", enabled).apply()
     }
 
     fun bumpLogo() {

@@ -105,3 +105,58 @@ class CoreTest {
         assertEquals(a, b)
     }
 }
+
+/** تحقّق من ملف القالب الحقيقي الذي أرسله العميل، لا من ملف نولّده بأنفسنا. */
+class TemplateFileTest {
+
+    private fun template(): ByteArray =
+        javaClass.classLoader!!.getResourceAsStream("template.xlsx")!!.readBytes()
+
+    private val expectedHeaders = listOf(
+        "رقم التسلسل", "الاسم", "نوع الشخص", "رقم الفيلا", "حروف اللوحة", "أرقام اللوحة",
+        "الهاتف", "هاتف بديل", "الرقم القومي", "تاريخ التسجيل", "تاريخ الانتهاء",
+        "الحالة", "الموقع", "ملاحظات"
+    )
+
+    @Test
+    fun templateHeadersAreDetectedInOrder() {
+        val sheets = XlsxReader.read(template())
+        assertTrue(sheets.size >= 2)
+        val header = sheets.first().rows.first()
+        assertEquals(expectedHeaders, header)
+        val columns = PersonImport.detectColumns(header)
+        assertEquals(14, columns.size)
+        assertEquals(0, columns[PersonImport.Field.SERIAL])
+        assertEquals(1, columns[PersonImport.Field.NAME])
+        assertEquals(2, columns[PersonImport.Field.TYPE])
+        assertEquals(5, columns[PersonImport.Field.PLATE_NUMBERS])
+        assertEquals(6, columns[PersonImport.Field.PHONE])
+        assertEquals(7, columns[PersonImport.Field.PHONE_ALT])
+        assertEquals(9, columns[PersonImport.Field.REGISTRATION])
+        assertEquals(12, columns[PersonImport.Field.LOCATION])
+        org.junit.Assert.assertFalse(columns.containsKey(PersonImport.Field.PLATE_FULL))
+    }
+
+    @Test
+    fun exampleRowsProduceCorrectPlan() {
+        val sheets = XlsxReader.read(template())
+        val header = sheets.first().rows.first()
+        val exampleRows = sheets[1].rows.drop(1).filter { row -> row.any { it.isNotBlank() } }
+        val sheet = XlsxReader.Sheet("الأشخاص", listOf(header) + exampleRows)
+        val plan = PersonImport.plan(sheet, emptyList(), emptyList(), null)
+
+        assertTrue("expected at least 3 importable rows, got ${plan.totalRows}", plan.added >= 3)
+        val first = plan.importable.first()
+        assertEquals("يوسف", first.draft.fullName.substringBefore(" "))
+        assertEquals("25", first.draft.villa)
+        assertEquals("01012345678", first.draft.phone)
+        assertTrue("location was: " + first.draft.locationName, first.draft.locationName.isNotBlank())
+        assertNotNull(first.draft.registrationDate)
+        assertEquals(2026, java.time.LocalDate.ofEpochDay(first.draft.registrationDate!!).year)
+    }
+
+    @Test
+    fun exportHeadersMatchTheTemplateExactly() {
+        assertEquals(expectedHeaders, com.african.security.export.Tables.PERSON_HEADERS)
+    }
+}

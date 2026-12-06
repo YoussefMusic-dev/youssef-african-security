@@ -22,6 +22,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,7 +54,10 @@ import com.african.security.ui.theme.WarnRed
 import kotlinx.coroutines.launch
 
 @Composable
-fun LocationsScreen() {
+fun LocationsScreen(
+    startCreating: Boolean = false,
+    onStartCreatingHandled: () -> Unit = {}
+) {
     val container = LocalContainer.current
     val session = container.session
     val notify = LocalNotify.current
@@ -64,7 +68,14 @@ fun LocationsScreen() {
     val stats by container.repo.locationStats().collectAsStateWithLifecycle(initialValue = emptyList())
     val locations by container.repo.allLocations().collectAsStateWithLifecycle(initialValue = emptyList())
     var editing by remember { mutableStateOf<LocationEntity?>(null) }
+
     var creating by remember { mutableStateOf(false) }
+    LaunchedEffect(startCreating) {
+        if (startCreating) {
+            creating = true
+            onStartCreatingHandled()
+        }
+    }
     var deleting by remember { mutableStateOf<LocationEntity?>(null) }
 
     if (editing != null || creating) {

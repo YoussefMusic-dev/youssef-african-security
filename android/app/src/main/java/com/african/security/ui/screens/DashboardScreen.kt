@@ -49,6 +49,7 @@ import com.african.security.export.ShareUtil
 import com.african.security.ui.LocalContainer
 import com.african.security.ui.LocalNotify
 import com.african.security.ui.ReportRunner
+import com.african.security.ui.components.AddPersonButton
 import com.african.security.ui.components.EmptyState
 import com.african.security.ui.components.FileReadyDialog
 import com.african.security.ui.components.GoldButton
@@ -77,7 +78,12 @@ import java.io.File
 fun DashboardScreen(
     onOpenPerson: (Long) -> Unit,
     onOpenKind: (SearchKind, Long) -> Unit,
-    onOpenLocation: (Long) -> Unit
+    onOpenLocation: (Long) -> Unit,
+    onAddPerson: () -> Unit,
+    onOpenPersons: () -> Unit,
+    onAddLocation: () -> Unit,
+    onAddVehicle: () -> Unit,
+    onAddVisitor: () -> Unit
 ) {
     val container = LocalContainer.current
     val session = container.session
@@ -118,6 +124,20 @@ fun DashboardScreen(
         results = found
         terms = ArabicText.terms(trimmed)
         searching = false
+    }
+
+    fun exportAll() {
+        scope.launch {
+            val table = ReportRunner.tableFor(
+                container.repo, ReportRunner.RecordType.PERSONS, null, arabic, true, true
+            )
+            if (table.rows.isEmpty()) {
+                notify("لا توجد سجلات للتصدير")
+                return@launch
+            }
+            exported = ReportRunner.exportExcel(context, table, "كل المواقع", "سجلات_الأشخاص_كل_المواقع")
+            exportedMime = ShareUtil.MIME_XLSX
+        }
     }
 
     fun exportExcel(location: LocationStats) {
@@ -181,12 +201,44 @@ fun DashboardScreen(
             )
         }
 
+        if (stats.isEmpty()) {
+            item {
+                SectionCard(title = "ابدأ من هنا") {
+                    Text(
+                        "لا يوجد أي موقع بعد. أضف أول موقع ثم أول شخص، وستظهر كل الأعداد في هذه الصفحة.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Navy
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    AddPersonButton(onClick = onAddLocation, text = "إضافة أول موقع")
+                    Spacer(Modifier.height(10.dp))
+                    AddPersonButton(onClick = onAddPerson, text = "إضافة أول شخص")
+                }
+            }
+        }
+
+        item {
+            SectionCard(title = "إضافة سريعة") {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AddPersonButton(onClick = onAddPerson, text = "شخص", modifier = Modifier.weight(1f))
+                    AddPersonButton(onClick = onAddVehicle, text = "مركبة", modifier = Modifier.weight(1f))
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AddPersonButton(onClick = onAddVisitor, text = "زائر", modifier = Modifier.weight(1f))
+                    AddPersonButton(onClick = onAddLocation, text = "موقع", modifier = Modifier.weight(1f))
+                }
+                Spacer(Modifier.height(10.dp))
+                SecondaryButton(text = "تصدير Excel لكل السجلات", onClick = { exportAll() })
+            }
+        }
+
         item {
             SectionCard(title = "البحث الموحّد") {
                 SearchBox(
                     value = query,
                     onValueChange = { query = it },
-                    placeholder = "ابحث بالاسم، الهاتف، اللوحة، الفيلا، الرقم التسلسلي..."
+                    placeholder = "ابحث بالاسم أو الهاتف أو اللوحة أو الفيلا"
                 )
                 Spacer(Modifier.height(10.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -253,7 +305,7 @@ fun DashboardScreen(
                         Text("جارٍ التحميل...", style = MaterialTheme.typography.bodySmall, color = Muted)
                     } else {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            StatCard("إجمالي السجلات", t.persons.toLong(), Navy, Modifier.weight(1f))
+                            StatCard("كل السجلات", (t.persons + t.vehicles + t.visitors).toLong(), Navy, Modifier.weight(1f))
                             StatCard("الأشخاص", t.persons.toLong(), Navy, Modifier.weight(1f))
                             StatCard("المركبات", t.vehicles.toLong(), Navy, Modifier.weight(1f))
                         }
@@ -328,7 +380,8 @@ private fun HeaderCard(
                 Text(companyName, color = Color.White, style = MaterialTheme.typography.titleSmall)
                 Text(appName, color = GoldSoft, style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(4.dp))
-                Text("$dateText   ·   $userName ($roleName)", color = Color(0xFFB9C6D6), style = MaterialTheme.typography.bodySmall)
+                val who = if (roleName.isBlank() || roleName == userName) userName else "$userName · $roleName"
+                Text("$dateText   ·   $who", color = Color(0xFFB9C6D6), style = MaterialTheme.typography.bodySmall)
             }
         }
     }

@@ -6,6 +6,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,6 +58,7 @@ import com.african.security.data.LocationStats
 import com.african.security.ui.components.AsmsTopBar
 import com.african.security.ui.components.LogoMark
 import com.african.security.ui.components.OwnershipBadge
+import com.african.security.ui.screens.ImportPersonsScreen
 import com.african.security.ui.screens.AccessScreen
 import com.african.security.ui.screens.DashboardScreen
 import com.african.security.ui.screens.IncidentsScreen
@@ -117,6 +119,10 @@ sealed interface Screen {
         override val title = "بلاغات الأمن"
     }
 
+    data object Import : Screen {
+        override val title = "استيراد من Excel"
+    }
+
     data object Reports : Screen {
         override val title = "التقارير والتصدير"
     }
@@ -166,7 +172,11 @@ fun AppRoot(container: AppContainer) {
 
     LaunchedEffect(Unit) {
         runCatching { container.repo.ensureSeedUser() }
+        runCatching { container.repo.ensureSeedLocation() }
         runCatching { container.repo.markExpiredPersons() }
+        if (!container.session.requireLogin) {
+            runCatching { container.repo.adminUser() }.getOrNull()?.let { container.session.signIn(it) }
+        }
         booted = true
     }
 
@@ -211,6 +221,10 @@ private fun MainShell() {
     var focusId by remember { mutableStateOf<Long?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     var pendingLocation by remember { mutableStateOf<Long?>(null) }
+    var pendingCreatePerson by remember { mutableStateOf(false) }
+    var pendingCreateLocation by remember { mutableStateOf(false) }
+    var pendingCreateVehicle by remember { mutableStateOf(false) }
+    var pendingCreateVisitor by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val stats by container.repo.locationStats().collectAsStateWithLifecycle(initialValue = emptyList())
 
@@ -248,6 +262,7 @@ private fun MainShell() {
                     focusId = null
                     scope.launch { drawerState.close() }
                 },
+                showSignOut = session.requireLogin,
                 onSignOut = {
                     session.signOut()
                 }
@@ -267,8 +282,10 @@ private fun MainShell() {
                         TextButton(onClick = scan) {
                             Text("مسح QR", color = GoldSoft, style = MaterialTheme.typography.labelMedium)
                         }
-                        IconButton(onClick = { session.signOut() }) {
-                            Text("خروج", color = Color.White, style = MaterialTheme.typography.labelSmall)
+                        if (session.requireLogin) {
+                            IconButton(onClick = { session.signOut() }) {
+                                Text("خروج", color = Color.White, style = MaterialTheme.typography.labelSmall)
+                            }
                         }
                     }
                 )
@@ -297,6 +314,26 @@ private fun MainShell() {
                             focusId = null
                             pendingLocation = locationId
                             screen = Screen.Persons
+                        },
+                        onAddPerson = {
+                            pendingCreatePerson = true
+                            screen = Screen.Persons
+                        },
+                        onOpenPersons = {
+                            pendingCreatePerson = false
+                            screen = Screen.Persons
+                        },
+                        onAddLocation = {
+                            pendingCreateLocation = true
+                            screen = Screen.Locations
+                        },
+                        onAddVehicle = {
+                            pendingCreateVehicle = true
+                            screen = Screen.Vehicles
+                        },
+                        onAddVisitor = {
+                            pendingCreateVisitor = true
+                            screen = Screen.Visitors
                         }
                     )
 
@@ -309,13 +346,38 @@ private fun MainShell() {
                         }
                     )
 
-                    is Screen.Locations -> LocationsScreen()
-                    is Screen.Persons -> PersonsScreen(focusId = focusId, onOpenPerson = { screen = Screen.PersonDetail(it) }, initialLocation = pendingLocation)
-                    is Screen.Vehicles -> VehiclesScreen(focusId = focusId)
-                    is Screen.Visitors -> VisitorsScreen(focusId = focusId)
+                    is Screen.Locations -> LocationsScreen(
+                        startCreating = pendingCreateLocation,
+                        onStartCreatingHandled = { pendingCreateLocation = false }
+                    )
+                    is Screen.Persons -> PersonsScreen(
+                        focusId = focusId,
+                        onOpenPerson = { screen = Screen.PersonDetail(it) },
+                        initialLocation = pendingLocation,
+                        startCreating = pendingCreatePerson,
+                        onStartCreatingHandled = { pendingCreatePerson = false }
+                    )
+                    is Screen.Vehicles -> VehiclesScreen(
+                        focusId = focusId,
+                        startCreating = pendingCreateVehicle,
+                        onStartCreatingHandled = { pendingCreateVehicle = false }
+                    )
+                    is Screen.Visitors -> VisitorsScreen(
+                        focusId = focusId,
+                        startCreating = pendingCreateVisitor,
+                        onStartCreatingHandled = { pendingCreateVisitor = false }
+                    )
                     is Screen.Access -> AccessScreen(focusId = focusId)
                     is Screen.Incidents -> IncidentsScreen(focusId = focusId)
-                    is Screen.Reports -> ReportsScreen()
+                    is Screen.Import -> ImportPersonsScreen(
+                        defaultLocation = null,
+                        onClose = { screen = Screen.Persons },
+                        onDone = {
+                            message = it
+                            screen = Screen.Persons
+                        }
+                    )
+                    is Screen.Reports -> ReportsScreen(onOpenImport = { screen = Screen.Import })
                     is Screen.Users -> UsersScreen()
                     is Screen.Settings -> SettingsScreen()
                 }
@@ -330,6 +392,7 @@ private fun DrawerContent(
     current: Screen,
     stats: List<LocationStats>,
     onSelect: (Screen) -> Unit,
+    showSignOut: Boolean,
     onSignOut: () -> Unit
 ) {
     val container = LocalContainer.current
@@ -340,6 +403,7 @@ private fun DrawerContent(
         add(Triple("dashboard", "لوحة المعلومات", Screen.Dashboard))
         add(Triple("locations", "المواقع", Screen.Locations))
         add(Triple("persons", "الأشخاص المسجلون", Screen.Persons))
+        add(Triple("import", "استيراد من Excel", Screen.Import))
         add(Triple("vehicles", "المركبات", Screen.Vehicles))
         add(Triple("visitors", "الزوار", Screen.Visitors))
         add(Triple("access", "سجلات الدخول", Screen.Access))
@@ -379,6 +443,7 @@ private fun DrawerContent(
                         is Screen.Visitors -> current is Screen.Visitors
                         is Screen.Access -> current is Screen.Access
                         is Screen.Incidents -> current is Screen.Incidents
+                        is Screen.Import -> current is Screen.Import
                         is Screen.Reports -> current is Screen.Reports
                         is Screen.Users -> current is Screen.Users
                         is Screen.Settings -> current is Screen.Settings
@@ -389,16 +454,19 @@ private fun DrawerContent(
                             Text(
                                 item.second,
                                 color = if (selected) NavyDark else Color.White,
-                                style = MaterialTheme.typography.bodyMedium
+                                style = MaterialTheme.typography.bodySmall
                             )
                         },
                         selected = selected,
                         onClick = { onSelect(item.third) },
+                        shape = RoundedCornerShape(10.dp),
                         colors = NavigationDrawerItemDefaults.colors(
                             selectedContainerColor = GoldSoft,
                             unselectedContainerColor = Color.Transparent
                         ),
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp)
+                        modifier = Modifier
+                            .padding(horizontal = 12.dp, vertical = 1.dp)
+                            .height(44.dp)
                     )
                 }
                 item {
@@ -445,8 +513,10 @@ private fun DrawerContent(
                 Spacer(Modifier.height(8.dp))
                 Text(session.displayName, color = Color.White, style = MaterialTheme.typography.bodySmall)
                 Text(role.labelAr, color = Muted, style = MaterialTheme.typography.labelSmall)
-                TextButton(onClick = onSignOut) {
-                    Text("تسجيل الخروج", color = GoldSoft, style = MaterialTheme.typography.labelMedium)
+                if (showSignOut) {
+                    TextButton(onClick = onSignOut) {
+                        Text("تسجيل الخروج", color = GoldSoft, style = MaterialTheme.typography.labelMedium)
+                    }
                 }
             }
         }

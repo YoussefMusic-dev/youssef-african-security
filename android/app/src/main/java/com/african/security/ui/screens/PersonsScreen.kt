@@ -1,5 +1,12 @@
 package com.african.security.ui.screens
 
+import androidx.compose.foundation.layout.navigationBarsPadding
+
+import androidx.compose.ui.text.font.FontWeight
+import com.african.security.ui.components.AddPersonButton
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.foundation.lazy.rememberLazyListState
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -75,7 +82,9 @@ import kotlinx.coroutines.launch
 fun PersonsScreen(
     focusId: Long?,
     onOpenPerson: (Long) -> Unit,
-    initialLocation: Long?
+    initialLocation: Long?,
+    startCreating: Boolean = false,
+    onStartCreatingHandled: () -> Unit = {}
 ) {
     val container = LocalContainer.current
     val session = container.session
@@ -93,6 +102,14 @@ fun PersonsScreen(
     var editing by remember { mutableStateOf<PersonEntity?>(null) }
     var creating by remember { mutableStateOf(false) }
     var importing by remember { mutableStateOf(false) }
+    val listState = rememberLazyListState()
+
+    LaunchedEffect(startCreating) {
+        if (startCreating) {
+            creating = true
+            onStartCreatingHandled()
+        }
+    }
 
     LaunchedEffect(initialLocation) {
         if (initialLocation != null) locationId = initialLocation
@@ -126,7 +143,12 @@ fun PersonsScreen(
             onSaved = { message ->
                 editing = null
                 creating = false
+                query = ""
+                typeFilter = null
+                statusFilter = null
+                locationId = null
                 notify(message)
+                scope.launch { runCatching { listState.animateScrollToItem(0) } }
             }
         )
         return
@@ -167,12 +189,16 @@ fun PersonsScreen(
 
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
-            Modifier
+            state = listState,
+            modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 14.dp),
             contentPadding = PaddingValues(vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            item {
+                AddPersonButton(onClick = { creating = true })
+            }
             item {
                 SearchBox(
                     value = query,
@@ -226,7 +252,24 @@ fun PersonsScreen(
             }
 
             if (filtered.isEmpty()) {
-                item { EmptyState("لا توجد سجلات مطابقة. أضف شخصًا جديدًا بزر +") }
+                item {
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            if (all.isEmpty()) "لا توجد سجلات بعد. ابدأ بإضافة أول شخص."
+                            else "لا توجد سجلات مطابقة للبحث أو الفلتر الحالي.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Muted,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        )
+                        Spacer(Modifier.height(14.dp))
+                        AddPersonButton(onClick = { creating = true }, modifier = Modifier.padding(horizontal = 20.dp))
+                    }
+                }
             }
 
             items(filtered, key = { it.id }) { person ->
@@ -240,16 +283,23 @@ fun PersonsScreen(
             }
         }
 
-        FloatingActionButton(
+        ExtendedFloatingActionButton(
             onClick = { creating = true },
             containerColor = Navy,
             contentColor = Color.White,
+            icon = { Icon(Icons.Default.Add, contentDescription = null) },
+            text = {
+                Text(
+                    "إضافة شخص",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+            },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
                 .padding(18.dp)
-        ) {
-            Icon(Icons.Default.Add, contentDescription = "إضافة شخص")
-        }
+        )
     }
 }
 
@@ -468,7 +518,13 @@ private fun PersonEditor(
                     )
                 }
                 Spacer(Modifier.height(8.dp))
-                AsmsTextField(plateFull, { plateFull = it }, "اللوحة كاملة (اختياري)")
+                Text(
+                    "رقم اللوحة الكامل: " +
+                        (listOf(plateLetters.trim(), plateNumbers.trim()).filter { it.isNotBlank() }
+                            .joinToString(" ").ifBlank { "—" }),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Navy
+                )
                 Spacer(Modifier.height(8.dp))
                 AsmsTextField(phone, { phone = it }, "رقم الهاتف", keyboardType = KeyboardType.Phone)
                 Spacer(Modifier.height(8.dp))
