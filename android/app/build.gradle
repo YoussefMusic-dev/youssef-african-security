@@ -13,17 +13,29 @@ android {
         applicationId 'com.african.security'
         minSdk 29
         targetSdk 34
-        versionCode 2
-        versionName '1.0.1'
+        versionCode 3
+        versionName '1.0.2'
         vectorDrawables { useSupportLibrary true }
+    }
+
+    if (System.getenv('ASMS_KEYSTORE_PATH')) {
+        signingConfigs {
+            release {
+                storeFile file(System.getenv('ASMS_KEYSTORE_PATH'))
+                storePassword System.getenv('ASMS_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ASMS_KEY_ALIAS')
+                keyPassword System.getenv('ASMS_KEY_PASSWORD')
+            }
+        }
     }
 
     buildTypes {
         release {
             minifyEnabled false
             shrinkResources false
-            // توقيع تحميل مباشر (sideload). استبدله بمفتاحك الخاص قبل النشر على المتاجر.
-            signingConfig signingConfigs.debug
+            // توقيع تحميل مباشر (sideload). على CI يُستخدم مفتاح التوقيع الثابت من متغيرات
+            // البيئة، وبدونها يرجع البناء إلى مفتاح التصحيح.
+            signingConfig System.getenv('ASMS_KEYSTORE_PATH') ? signingConfigs.release : signingConfigs.debug
         }
     }
 

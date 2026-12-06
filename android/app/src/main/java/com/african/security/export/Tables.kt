@@ -98,7 +98,6 @@ object Tables {
     // ------------------------------------------------------------ المركبات
 
     private val vehicleDetailed = listOf(
-        ExportColumn("اللوحة كاملة", 1.0f, 16.0, XlsxAlign.CENTER),
         ExportColumn("حروف اللوحة", 0.7f, 11.0, XlsxAlign.CENTER),
         ExportColumn("أرقام اللوحة", 0.7f, 11.0, XlsxAlign.CENTER),
         ExportColumn("الماركة", 0.9f, 14.0),
@@ -132,7 +131,7 @@ object Tables {
         val columns = if (includeLocation) base + ExportColumn("الموقع", 1.0f, 16.0) else base
         val data = rows.map { v ->
             val row = if (detailed) mutableListOf(
-                v.plateFull, v.plateLetters, v.plateNumbers, v.make, v.model, v.color,
+                v.plateLetters, v.plateNumbers, v.make, v.model, v.color,
                 v.ownerName, v.personSerial, v.villaNumber, v.phone, v.authorization.labelAr, v.notes
             ) else mutableListOf(
                 v.plateFull, v.make, v.model, v.ownerName, v.phone, v.villaNumber, v.authorization.labelAr
